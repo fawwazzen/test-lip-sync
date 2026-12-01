@@ -220,6 +220,13 @@ function onLoad(gltf){
   if (!headBone) model.traverse(o => { if (!headBone && o.isBone && /head$/i.test(o.name)) headBone = o; });
   headBase = headBone ? headBone.quaternion.clone() : null;
   headPre = headBase ? headBase.clone() : null;
+  headFwdLocal = null;
+  if (headBone){
+    model.updateMatrixWorld(true);
+    const w0 = headBone.getWorldQuaternion(new THREE.Quaternion());
+    const m0 = model.getWorldQuaternion(new THREE.Quaternion());
+    headFwdLocal = new THREE.Vector3(0, 0, 1).applyQuaternion(m0).applyQuaternion(w0.invert());
+  }
   hy = hp = ey = ep = 0;
   setupAnim(gltf.animations || []);
   $('empty').style.display = 'none';
@@ -378,10 +385,10 @@ const SMILEKEY = /^mouthSmile/;
 let autoEmo = 'neutral', autoGain = 1, holdUntil = 0, wasPlaying = false, spk = 0;
 let curCode = 'SIL', prevSil = true, emph = 0, flick = 0, nextFlick = 4;
 let nextBlink = 1.5, blinkStart = -1, blinkVal = 0, nextGaze = 0, nextJit = 0;
-let headBone = null, headBase = null, headPre = null, hy = 0, hp = 0, ey = 0, ep = 0, jx = 0, jy = 0;
+let headBone = null, headBase = null, headPre = null, headFwdLocal = null, hy = 0, hp = 0, ey = 0, ep = 0, jx = 0, jy = 0;
 const emoCur = {}, att = { away: false, yaw: 0, pitch: 0 };
 const _v = new THREE.Vector3(), _hp = new THREE.Vector3(), _mq = new THREE.Quaternion(),
-  _pq = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _e = new THREE.Euler();
+  _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _e = new THREE.Euler();
 
 function detectEmotion(text){
   const s = text.toLowerCase();
@@ -393,14 +400,21 @@ function detectEmotion(text){
   return 'neutral';
 }
 
-// sudut (derajat) dari kepala karakter ke kamera, relatif terhadap arah hadap model
+// sudut koreksi (derajat) dari arah hadap kepala saat ini (sudah termasuk animasi) menuju kamera
 function camAngles(){
-  if (!headBone) return { yaw: 0, pitch: 0 };
+  if (!headBone || !headFwdLocal) return { yaw: 0, pitch: 0 };
   headBone.getWorldPosition(_hp);
-  _v.copy(camera.position).sub(_hp);
+  headBone.getWorldQuaternion(_wq);
   model.getWorldQuaternion(_mq);
-  _v.applyQuaternion(_mq.invert());
-  return { yaw: Math.atan2(_v.x, _v.z) / DEG, pitch: Math.atan2(_v.y, Math.hypot(_v.x, _v.z)) / DEG };
+  const mi = _mq.clone().invert();
+  const fl = headFwdLocal.clone().applyQuaternion(_wq).applyQuaternion(mi);
+  const dl = _v.copy(camera.position).sub(_hp).applyQuaternion(mi);
+  const yawD = Math.atan2(dl.x, dl.z) / DEG;
+  if (Math.abs(yawD) > 100) return { yaw: 0, pitch: 0 };
+  const yawF = Math.atan2(fl.x, fl.z) / DEG;
+  const pitchD = Math.atan2(dl.y, Math.hypot(dl.x, dl.z)) / DEG;
+  const pitchF = Math.atan2(fl.y, Math.hypot(fl.x, fl.z)) / DEG;
+  return { yaw: ((yawD - yawF + 540) % 360) - 180, pitch: pitchD - pitchF };
 }
 
 // putar tulang kepala di ruang dunia, apa pun orientasi sumbu tulangnya
@@ -481,9 +495,9 @@ function exprFrame(t){
   const goalYaw = cam.yaw + att.yaw * aw;
   const goalPitch = cam.pitch + att.pitch * aw;
   // kepala mengikuti pelan dan tidak penuh, mata mengejar lebih cepat
-  const hTY = clamp(goalYaw * 0.7, -35, 35) + 1.8 * Math.sin(t * 0.37);
-  const hTP = clamp(goalPitch * 0.6, -15, 15) + 1.2 * Math.sin(t * 0.53 + 1) - 4 * emph;
-  hy += (hTY - hy) * 0.05; hp += (hTP - hp) * 0.05;
+  const hTY = clamp(goalYaw * 0.8, -40, 40) + 1.8 * Math.sin(t * 0.37);
+  const hTP = clamp(goalPitch * 0.75, -25, 25) + 1.2 * Math.sin(t * 0.53 + 1) - 4 * emph;
+  hy += (hTY - hy) * 0.08; hp += (hTP - hp) * 0.08;
   if (t >= nextJit){ nextJit = t + 0.25 + Math.random() * 0.8; jx = (Math.random() - 0.5) * 1.6; jy = (Math.random() - 0.5) * 1.2; }
   const eTY = clamp(goalYaw - hy, -22, 22) + jx, eTP = clamp(goalPitch - hp, -16, 16) + jy;
   ey += (eTY - ey) * 0.3; ep += (eTP - ep) * 0.3;
