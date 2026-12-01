@@ -85,6 +85,7 @@ select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <select id="clip" aria-label="Animasi" style="flex:1;min-width:140px"></select>
       <button id="pp">Jeda</button>
       <button id="cam">Kamera: wajah</button>
+      <label class="chk"><input type="checkbox" id="autoanim" checked> Otomatis idle dan bicara</label>
     </div>
     <div id="status" role="status"></div>
     <details id="tools"><summary>Alat debug</summary>
@@ -166,6 +167,7 @@ $('file').onchange = e => {
 };
 
 let mixer = null, action = null, clips = [], frameInfo = null, fullBody = false, paused = false;
+let idleIdx = [], talkIdx = [], animMode = '', animHold = 0;
 const clock = new THREE.Clock();
 
 function frameCam(full){
@@ -183,10 +185,10 @@ function frameCam(full){
   controls.update();
 }
 
-function playClip(i){
+function playClip(i, fade = 0.25){
   if (!mixer || !clips[i]) return;
-  if (action) action.fadeOut(0.25);
-  action = mixer.clipAction(clips[i]).reset().fadeIn(0.25).play();
+  if (action) action.fadeOut(fade);
+  action = mixer.clipAction(clips[i]).reset().fadeIn(fade).play();
   action.paused = paused;
 }
 
@@ -203,7 +205,12 @@ function setupAnim(list){
     sel.appendChild(o);
   });
   row.hidden = false;
-  playClip(0);
+  idleIdx = list.map((c, i) => i).filter(i => /idle|diam|stand/i.test(list[i].name));
+  talkIdx = list.map((c, i) => i).filter(i => /talk|speak|bicara/i.test(list[i].name));
+  $('autoanim').disabled = !(idleIdx.length && talkIdx.length);
+  animMode = idleIdx.length ? 'idle' : '';
+  playClip(idleIdx.length ? idleIdx[0] : 0);
+  if (idleIdx.length) $('clip').value = idleIdx[0];
 }
 
 function onLoad(gltf){
@@ -212,6 +219,7 @@ function onLoad(gltf){
   headBone = model.getObjectByName('mixamorigHead') || null;
   if (!headBone) model.traverse(o => { if (!headBone && o.isBone && /head$/i.test(o.name)) headBone = o; });
   headBase = headBone ? headBone.quaternion.clone() : null;
+  headPre = headBase ? headBase.clone() : null;
   hy = hp = ey = ep = 0;
   setupAnim(gltf.animations || []);
   $('empty').style.display = 'none';
@@ -370,7 +378,7 @@ const SMILEKEY = /^mouthSmile/;
 let autoEmo = 'neutral', autoGain = 1, holdUntil = 0, wasPlaying = false, spk = 0;
 let curCode = 'SIL', prevSil = true, emph = 0, flick = 0, nextFlick = 4;
 let nextBlink = 1.5, blinkStart = -1, blinkVal = 0, nextGaze = 0, nextJit = 0;
-let headBone = null, headBase = null, hy = 0, hp = 0, ey = 0, ep = 0, jx = 0, jy = 0;
+let headBone = null, headBase = null, headPre = null, hy = 0, hp = 0, ey = 0, ep = 0, jx = 0, jy = 0;
 const emoCur = {}, att = { away: false, yaw: 0, pitch: 0 };
 const _v = new THREE.Vector3(), _hp = new THREE.Vector3(), _mq = new THREE.Quaternion(),
   _pq = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -439,10 +447,7 @@ function exprFrame(t){
     add(k, emoCur[k] * a);
   });
   const face = $('face').checked;
-  if (!$('idle').checked){
-    if (headBone && !face && !(mixer && action)) headBone.quaternion.copy(headBase);
-    return out;
-  }
+  if (!$('idle').checked) return out;
   // 2. penekanan kata dan gerak alis spontan
   const isSil = curCode === 'SIL';
   if (playing && prevSil && !isSil && Math.random() < 0.4) emph = 1;
@@ -471,6 +476,7 @@ function exprFrame(t){
   // 4. tatapan: sebagian besar ke kamera, sesekali berpaling sesuai emosi
   if (t >= nextGaze) decideGaze(t, name);
   const cam = face ? camAngles() : { yaw: 0, pitch: 0 };
+  if (Math.abs(cam.yaw) > 100){ cam.yaw = 0; cam.pitch = 0; }
   const aw = att.away ? 1 : 0;
   const goalYaw = cam.yaw + att.yaw * aw;
   const goalPitch = cam.pitch + att.pitch * aw;
@@ -487,10 +493,7 @@ function exprFrame(t){
   // mata yang menutup saat berkedip tidak boleh melebar atau melirik ke atas
   if (blinkVal > 0) ['eyeWideLeft','eyeWideRight','eyeLookUpLeft','eyeLookUpRight'].forEach(k => { if (out[k]) out[k] *= (1 - blinkVal); });
   // 5. tulang kepala
-  if (headBone){
-    if (!(mixer && action)) headBone.quaternion.copy(headBase);
-    if (face) applyHead(hy, hp);
-  }
+  if (headBone && face) applyHead(hy, hp);
   return out;
 }
 $('emoI').oninput = e => { $('emoIO').textContent = (+e.target.value).toFixed(2); };
@@ -522,7 +525,21 @@ $('cam').onclick = () => {
 
 function tick(){
   requestAnimationFrame(tick);
+  if (mixer && $('autoanim').checked && idleIdx.length && talkIdx.length){
+    const nowS = performance.now() / 1000;
+    if (playing) animHold = nowS + 0.8;
+    const want = nowS < animHold ? 'talk' : 'idle';
+    if (want !== animMode){
+      animMode = want;
+      const g = want === 'talk' ? talkIdx : idleIdx;
+      const i = g[Math.floor(Math.random() * g.length)];
+      $('clip').value = i;
+      playClip(i, 0.4);
+    }
+  }
+  if (headBone && headPre) headBone.quaternion.copy(headPre);
   if (mixer) mixer.update(clock.getDelta()); else clock.getDelta();
+  if (headBone && headPre) headPre.copy(headBone.quaternion);
   controls.update();
   let auto = {}; curCode = 'SIL';
   if (playing && seq.length){
