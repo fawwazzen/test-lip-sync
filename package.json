@@ -1,0 +1,12 @@
+{
+  "name": "lipsync-indonesia-avatar",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs",
+    "build": "esbuild src/app.mjs --bundle --format=iife --target=es2022 --minify --outfile=app.js"
+  },
+  "dependencies": {"three": "0.179.1"},
+  "devDependencies": {"esbuild": "0.25.10"}
+}
