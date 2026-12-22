@@ -1,53 +1,85 @@
-# Tes lipsync Indonesia
+﻿# Lip-sync bahasa Indonesia untuk avatar GLB
 
-Paket ini memuat avatar jas ulang tahun, halaman uji, kode sumber, dan server lokal. Bagian pipi di sisi luar bibir telah dihaluskan. Model masih memiliki 8 klip dan 21 viseme. Semua fungsi demo lokal dapat dicoba tanpa kunci API.
+Pilih avatar, masukkan kalimat, lalu klik **Ucapkan**. Untuk mengikuti suara dengan lebih tepat, pilih **Suara ElevenLabs** atau buka JSON yang berisi audio beserta waktu pengucapannya. Mode bawaan memakai suara perangkat dan memperkirakan durasi bunyi.
 
-## Mulai tanpa biaya API
+## Coba tanpa API key
 
-1. Ekstrak ZIP dan buka terminal di folder hasil ekstraksi. Gunakan Node.js yang mendukung `--env-file`, misalnya Node.js 22 atau 24.
-2. Jalankan `node server.mjs`. Tidak perlu menginstal paket npm untuk mencoba halaman.
-3. Buka [halaman lokal](http://127.0.0.1:3000) di browser yang mendukung WebGL 2. Klik **Pilih file .glb** dan pilih avatar dari perangkatmu setiap kali halaman dibuka. Untuk contoh, pilih `Model-Ultah-Jas-Sinkron.glb` dan tunggu indikator **21 dari 21 viseme cocok**.
-4. Klik **Coba audio lokal**. Contoh ini memakai suara sintetis bahasa Indonesia dari eSpeak NG dengan penanda waktu yang disiapkan untuk rekaman tersebut.
-5. Jeda pemutar audio, lalu geser posisi rekaman. Pada detik 0,92 di kata “Bima” bibir menutup untuk M. Pada detik 1,05 bibir membuka untuk A. **Jeda gerak** hanya mengatur animasi badan.
+Gunakan Node.js 22 atau 24 dan browser dengan WebGL 2. Dari terminal PowerShell, jalankan perintah berikut untuk salinan baru.
 
-Jika sudah memiliki respons lengkap dari ElevenLabs, pilih **Buka JSON ElevenLabs**. File diproses di perangkat. MP3 saja tidak memuat deretan waktu karakter yang diperlukan. Gunakan respons JSON lengkap dari satu permintaan.
+```powershell
+git clone https://github.com/fawwazzen/test-lip-sync.git
+Set-Location test-lip-sync
+node server.mjs
+```
 
-## Gunakan ElevenLabs
+1. Buka [halaman lokal](http://127.0.0.1:3000) dan klik **Pilih file .glb**. Setiap kali halaman dibuka, pilih lagi avatar dari perangkat. Browser membaca file secara lokal.
+2. Untuk pengujian awal, pilih `Model-Ultah-Jas-Sinkron.glb` dari repo. Periksa indikator **21 dari 21 viseme cocok**. Viseme adalah bentuk mulut yang mewakili satu atau beberapa bunyi.
+3. Klik **Putar contoh tetap**. Tombol ini selalu memutar rekaman “Halo, Bima…” beserta waktu pengucapannya, meskipun isi kotak teks berubah.
+4. Untuk mencoba kalimat sendiri, ketik “Bima makan mi, Papa minum susu.” lalu klik **Ucapkan**. Perhatikan apakah bibir menutup pada B, M, dan P.
 
-1. Salin `.env.example` menjadi `.env` di folder yang sama dengan server. Di PowerShell, jalankan `Copy-Item .env.example .env`.
-2. Isi `ELEVENLABS_API_KEY` dan `ELEVENLABS_VOICE_ID` di salinan itu. Pilih suara yang memiliki akses di akunmu. Model bawaan pada contoh ini adalah `eleven_multilingual_v2`.
-3. Hentikan server lama dengan Ctrl+C. Jalankan `node --env-file=.env server.mjs` dan buka ulang halaman lokal.
-4. Centang **Suara ElevenLabs**, ketik kalimat pendek lalu klik **Ucapkan**. Permintaan ini mengirim teks ke ElevenLabs dan dapat memakai kuota akun. Pemutar audio bisa mengulang hasil yang sama tanpa meminta suara lagi.
+## Pakai akun ElevenLabs sendiri
 
-Simpan kunci hanya di server. Jangan menaruhnya di HTML, JavaScript yang dikirim ke browser, atau repositori. Server contoh mendengarkan koneksi lokal di 127.0.0.1. Untuk aplikasi publik, gunakan autentikasi serta batas permintaan dan kuota per pengguna di backend milikmu.
+Simpan kunci hanya di server. Jangan masukkan kunci ke halaman, chat, kode sumber, atau `.env.example`. Lihat [pengaturan izin dan kuota API key](https://elevenlabs.io/docs/api-reference/authentication).
 
-## Pasang di situs yang sudah ada
+### Server lokal
 
-Taruh `index.html` dan `app.js` di direktori publik yang sama. Pengguna memilih GLB sendiri di browser. Simpan kode server dan file konfigurasi di luar direktori publik. Situs yang sudah memiliki `POST /api/tts` dapat memakai rute itu. Halaman mengirim JSON dengan satu properti `text`. Contoh implementasi backend ada di fungsi `convert` dalam `server.mjs`.
+Hentikan server dengan Ctrl+C. Jalankan perintah ini dari folder proyek. File konfigurasi lama akan tetap tersimpan.
 
-Backend meminta `POST /v1/text-to-speech/{voice_id}/with-timestamps` dan mengembalikan ketiga properti dari respons yang sama tanpa mengubah waktu atau memangkas audio.
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
 
-| Properti | Pemakaian di halaman |
+Isi `ELEVENLABS_API_KEY` dengan kunci akunmu dan `ELEVENLABS_VOICE_ID` dengan ID suara yang bisa diakses akun tersebut. Simpan file, kemudian jalankan `node --env-file=.env server.mjs`. Git mengabaikan `.env`. Periksa dengan `git check-ignore .env`.
+
+### Vercel
+
+Tambahkan kedua variabel tadi di [Environment Variables proyek Vercel](https://vercel.com/docs/environment-variables/managing-environment-variables) untuk lingkungan yang digunakan, kemudian deploy ulang. File `.env` di laptop hanya berlaku lokal.
+
+| Pengaturan | Lokal | Vercel |
+| --- | --- | --- |
+| Batas teks per permintaan | 2.500 karakter | 400 karakter |
+| Model jika `ELEVENLABS_MODEL_ID` kosong | `eleven_multilingual_v2` | `eleven_flash_v2_5` |
+
+Atur `ELEVENLABS_MODEL_ID` dan ID suara yang sama di kedua lingkungan untuk membandingkan hasil. **Sebelum membuka akses publik**, lindungi endpoint dengan autentikasi dan batas pemakaian. Siapa pun yang bisa mengakses endpoint saat ini bisa memakai kuota pemilik kunci.
+
+### Uji suara
+
+Centang **Suara ElevenLabs** lalu klik **Ucapkan**. Permintaan baru memakai kuota. Untuk mengulang hasil tanpa permintaan baru, gunakan pemutar audio. Jika sudah punya respons JSON lengkap dari ElevenLabs, pilih **Buka JSON ElevenLabs**. MP3 saja tidak menyertakan waktu karakter yang dibutuhkan aplikasi.
+
+## Cara membaca indikator sinkronisasi
+
+| Indikator | Apa yang menggerakkan mulut |
 | --- | --- |
-| `audio_base64` | Audio MP3 yang diputar di elemen audio |
-| `normalized_alignment` | Waktu karakter teks yang sudah dinormalisasi, prioritas pertama |
-| `alignment` | Waktu karakter cadangan bila data normalisasi tidak tersedia atau tidak valid |
+| `normalized_alignment` | Waktu karakter dari teks yang dinormalisasi penyedia suara, misalnya angka yang dibaca sebagai kata. |
+| `alignment` | Waktu karakter asli dari respons yang sama dengan audio. |
+| Per kata | Browser memberi tahu awal kata. Durasi bunyi dalam kata tetap diperkirakan. |
+| Perkiraan | Waktu karakter tidak tersedia atau tidak valid. Gerak bisa meleset, terutama pada kalimat panjang. |
 
-Kedua objek timing berisi `characters`, `character_start_times_seconds` dan `character_end_times_seconds`. Pertahankan satuan detik dan urutan karakter. Lihat [dokumentasi resmi ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps).
+- **Selisih tetap sepanjang kalimat** — Mulai dari 0 ms pada **Geser bibir**. Jika bibir terlambat, coba +20 ms. Jika terlalu cepat, coba −20 ms.
+- **Selisih makin besar** — Periksa indikator. Dukungan [penanda kata pada suara perangkat](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/boundary_event) berbeda antarbrowser dan suara. Coba ElevenLabs atau JSON dengan waktu karakter. Menggeser semua gerakan dengan nilai tetap tidak memperbaiki perubahan tempo.
+- **Bentuk mulut keliru** — Uji tombol A, I, U dan MBP. Periksa apakah GLB memiliki kontrol mulut seperti `Viseme_A` dan `Viseme_MBP`. Model tanpa kontrol yang cocok tidak bisa menampilkan semua bunyi. Gunakan ê untuk e pepet dan é untuk e taling jika perlu.
+- **HTTP 503** — Periksa variabel server dan mulai ulang atau deploy ulang. Untuk 429 periksa batas permintaan. Untuk 502 periksa akses suara, model, dan kuota.
 
-### Jika tampilan web sudah dibuat sendiri
+## Bisa dipakai dengan berbagai LLM?
 
-- `src/sync.mjs` dapat dipakai langsung sebagai modul JavaScript. Panggil `chooseTimeline(teks, respons, audio.duration)` setelah metadata pemutar siap. Gunakan `atTime(plan.cues, audio.currentTime + offsetMs / 1000)` sebelum menggambar setiap frame.
-- `atTime` menghasilkan kode dan bobot transisi. Fungsi `targets` serta `writePose` di `src/app.mjs` mengubah kode A menjadi `Viseme_A`, MBP menjadi `Viseme_MBP`, dan seterusnya. Terapkan bobot yang sama pada Face, Teeth dan Tongue.
-- Lihat `setupAnim` dan `tick` untuk memainkan gerak badan. Saat audio aktif, saring trek morph wajah dari klip, jalankan mixer, lalu perbarui mulut dan render. Koreksi pakaian tetap berjalan.
-- Untuk mengubah aplikasi, sunting berkas dalam `src`, lalu jalankan `npm install` dan `npm run build`. Paket sudah menyertakan hasil build. Gunakan `node test.mjs` untuk memeriksa pemetaan dan waktu secara lokal.
+Teks bahasa Indonesia dari model bahasa apa pun bisa ditempel ke kotak kalimat. Aplikasi ini belum terhubung langsung ke API LLM atau aliran audio real-time. Model bahasa menghasilkan teks. Mesin text-to-speech menghasilkan suara dan menentukan kapan tiap bunyi terdengar.
 
-## Membaca hasil
+Browser mengirim `POST /api/tts` dengan JSON `{"text":"Halo, Bima."}`. Server lokal (`server.mjs`) atau Vercel (`api/tts.js`) memanggil [ElevenLabs dengan waktu karakter](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps). Jika memakai penyedia suara lain, adaptasikan responsnya ke format yang sama.
 
-**Perkiraan** berarti timing yang dapat dipakai tidak tersedia. Periksa apakah backend meneruskan kedua objek timing. Suara perangkat juga memakai perkiraan. Jika yang terdengar berbeda dari yang diketik, terutama angka dan singkatan, cek apakah indikator menampilkan `normalized_alignment`.
+- `audio_base64` berisi audio MP3 atau WAV.
+- `normalized_alignment` atau `alignment` memuat tiga array sejajar yang berisi `characters`, `character_start_times_seconds`, dan `character_end_times_seconds`. Gunakan detik dari rekaman yang sama, termasuk jeda awal.
 
-**Geser bibir** dimulai dari 0 ms. Jika semua bunyi terasa sedikit terlambat secara konsisten, coba +20 ms. Jika bibir terlalu cepat, coba −20 ms. Jika selisih makin besar sepanjang kalimat, cek kembali pasangan audio dan timing sebelum menggeser nilai ini.
+`src/sync.mjs` mengelompokkan huruf menjadi bunyi bahasa Indonesia. `src/app.mjs` membaca posisi pemutar audio setiap frame dan menerapkan bentuk mulut ke wajah, gigi, dan lidah. Waktu karakter masih merupakan pendekatan terhadap pengucapan fonem.
 
-ElevenLabs memberikan waktu karakter. Pengelompokan bunyi seperti ng, ny, kh, sy dan pilihan e pepet atau e taling bersifat perkiraan. Tulis ê atau é untuk membantu pemilihan viseme. Pada mode ElevenLabs, kedua tanda diubah menjadi e saat teks dikirim ke server. Hasil aktual bergantung pada cara suara melafalkan teks.
+## Pengembangan
 
-Pengujian dilakukan dengan audio lokal serta respons simulasi MP3 dan JSON. Belum ada panggilan dengan akun ElevenLabs pengguna.
+`app.js` sudah disertakan agar demo bisa langsung dijalankan. Setelah mengedit sumber di `src/`, jalankan perintah berikut.
+
+```powershell
+npm ci
+npm test
+npm run build
+```
+
+Tes memeriksa model contoh, pemilihan GLB manual, penanda waktu, dan endpoint Vercel dengan respons simulasi. Tes berjalan tanpa memakai kuota ElevenLabs. Untuk menilai hasil visual, ulangi kalimat yang sama dengan avatar dan suara yang akan dipakai.
