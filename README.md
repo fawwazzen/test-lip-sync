@@ -1,6 +1,6 @@
 ﻿# Lip-sync bahasa Indonesia untuk avatar GLB
 
-Pilih avatar, masukkan kalimat, lalu klik **Ucapkan**. Untuk mengikuti suara dengan lebih tepat, pilih **Suara ElevenLabs** atau buka JSON yang berisi audio beserta waktu pengucapannya. Mode bawaan memakai suara perangkat dan memperkirakan durasi bunyi.
+Pilih avatar, masukkan kalimat di tab **Suara**, lalu klik **Ucapkan**. Untuk mengikuti suara dengan lebih tepat, pilih **ElevenLabs** atau buka JSON yang berisi audio beserta waktu pengucapannya. Mode bawaan **Perangkat** memperkirakan durasi bunyi.
 
 ## Coba tanpa API key
 
@@ -14,7 +14,7 @@ node server.mjs
 
 1. Buka [halaman lokal](http://127.0.0.1:3000) dan klik **Pilih file .glb**. Setiap kali halaman dibuka, pilih lagi avatar dari perangkat. Browser membaca file secara lokal.
 2. Untuk pengujian awal, pilih `Model-Ultah-Jas-Sinkron.glb` dari repo. Periksa indikator **21 dari 21 viseme cocok**. Viseme adalah bentuk mulut yang mewakili satu atau beberapa bunyi.
-3. Klik **Putar contoh tetap**. Tombol ini selalu memutar rekaman “Halo, Bima…” beserta waktu pengucapannya, meskipun isi kotak teks berubah.
+3. Klik **Putar contoh**. Tombol ini selalu memutar rekaman “Halo, Bima…” beserta waktu pengucapannya, meskipun isi kotak teks berubah.
 4. Untuk mencoba kalimat sendiri, ketik “Bima makan mi, Papa minum susu.” lalu klik **Ucapkan**. Perhatikan apakah bibir menutup pada B, M, dan P.
 
 ## Pakai akun ElevenLabs sendiri
@@ -45,14 +45,15 @@ Atur `ELEVENLABS_MODEL_ID` dan ID suara yang sama di kedua lingkungan untuk memb
 
 ### Uji suara
 
-Centang **Suara ElevenLabs** lalu klik **Ucapkan**. Permintaan baru memakai kuota. Untuk mengulang hasil tanpa permintaan baru, gunakan pemutar audio. Jika sudah punya respons JSON lengkap dari ElevenLabs, pilih **Buka JSON ElevenLabs**. MP3 saja tidak menyertakan waktu karakter yang dibutuhkan aplikasi.
+Di tab **Suara**, pilih **ElevenLabs** lalu klik **Ucapkan**. Permintaan baru memakai kuota. Untuk mengulang hasil tanpa permintaan baru, gunakan pemutar di bawah avatar. Jika sudah punya respons JSON lengkap dari ElevenLabs, pilih **Buka JSON**. MP3 saja tidak menyertakan waktu karakter yang dibutuhkan aplikasi.
+
+Pilih **Wajah** untuk memeriksa bibir atau **Badan** untuk melihat animasi. Tab **Gerak** memuat pengaturan ekspresi, animasi dan pencahayaan. Tab **Uji viseme** menampilkan bentuk mulut dan kontrol manual.
 
 ## Cara membaca indikator sinkronisasi
 
 | Indikator | Apa yang menggerakkan mulut |
 | --- | --- |
-| `normalized_alignment` | Waktu karakter dari teks yang dinormalisasi penyedia suara, misalnya angka yang dibaca sebagai kata. |
-| `alignment` | Waktu karakter asli dari respons yang sama dengan audio. |
+| Per karakter | Waktu dari teks yang dinormalisasi penyedia suara (`normalized_alignment`) atau teks asli (`alignment`) dari respons yang sama dengan audio. |
 | Per kata | Browser memberi tahu awal kata. Durasi bunyi dalam kata tetap diperkirakan. |
 | Perkiraan | Waktu karakter tidak tersedia atau tidak valid. Gerak bisa meleset, terutama pada kalimat panjang. |
 
