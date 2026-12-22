@@ -4,15 +4,17 @@
 //   ELEVENLABS_VOICE_ID = ID suara yang dipakai
 
 module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Gunakan POST' });
     return;
   }
 
-  const key = process.env.ELEVENLABS_API_KEY;
-  const voiceId = process.env.ELEVENLABS_VOICE_ID;
+  const key = process.env.ELEVENLABS_API_KEY?.trim();
+  const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
+  const model = process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_flash_v2_5';
   if (!key || !voiceId) {
-    res.status(500).json({ error: 'ELEVENLABS_API_KEY atau ELEVENLABS_VOICE_ID belum diatur di Vercel' });
+    res.status(503).json({ error: 'Suara ElevenLabs belum dikonfigurasi.' });
     return;
   }
 
@@ -23,17 +25,22 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '/with-timestamps', {
+    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId) + '/with-timestamps', {
       method: 'POST',
+      redirect: 'error',
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5' })
+      body: JSON.stringify({ text: text.trim(), model_id: model })
     });
     if (!r.ok) {
-      res.status(r.status).json({ error: (await r.text()).slice(0, 300) });
+      res.status(r.status === 429 ? 429 : 502).json({ error: 'ElevenLabs gagal membuat suara.' });
       return;
     }
-    res.status(200).json(await r.json());
-  } catch (e) {
-    res.status(502).json({ error: String(e.message || e) });
+    const { audio_base64, alignment, normalized_alignment } = await r.json();
+    if (typeof audio_base64 !== 'string' || !audio_base64) {
+      return res.status(502).json({ error: 'Audio tidak tersedia.' });
+    }
+    res.status(200).json({ audio_base64, alignment, normalized_alignment });
+  } catch {
+    res.status(502).json({ error: 'Server suara belum dapat dihubungi.' });
   }
 };
