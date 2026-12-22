@@ -46,6 +46,29 @@ export function estimated(text,duration,unit=.1){
  if(duration>0&&tm>0)for(const x of list){x.start*=duration/tm;x.end*=duration/tm}
  return list
 }
+// https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/boundary_event
+// Without word events the only available clock is an estimate for the utterance.
+export function deviceTimeline(text,unit){
+ let previous=-1,lastTime=0,pace=unit
+ return {
+  cues:estimated(text,0,unit),
+  boundary(index,seconds){
+   if(!Number.isInteger(index)||index<0||index<=previous||index>=text.length)return null
+   const word=text.slice(index).match(/^[\p{L}\p{N}]+/u)?.[0]
+   if(!word)return null
+   // Learn from adjacent words only. Punctuation pauses would skew the rate.
+   const span=text.slice(previous,index)
+   if(previous>=0&&/^[\p{L}]+\s+$/u.test(span)&&seconds>lastTime){
+    const predicted=estimated(span,0,1).at(-1).end
+    const measured=(seconds-lastTime)/predicted
+    if(measured>=unit*.5&&measured<=unit*1.6)pace=(pace+measured)/2
+   }
+   previous=index;lastTime=seconds
+   this.cues=estimated(word,0,pace)
+   return this.cues
+  }
+ }
+}
 export function timed(text,al,duration){
  if(!Array.isArray(al?.characters)||!al.characters.length)return null
  const s=al.character_start_times_seconds??al.characterStartTimesSeconds
@@ -54,7 +77,12 @@ export function timed(text,al,duration){
  const chars=[],st=[],en=[]
  for(let i=0;i<s.length;i++){
   if(typeof al.characters[i]!=='string'||![s[i],e[i]].every(Number.isFinite)||s[i]<0||e[i]<s[i]||(i&&s[i]<s[i-1]))return null
-  const group=[...al.characters[i]]
+  // Split one shared interval locally, keeping subsequent timestamps intact.
+  const first=i
+  while(i+1<s.length&&s[i+1]===s[first]&&e[i+1]===e[first]){
+   if(typeof al.characters[++i]!=='string')return null
+  }
+  const group=[...al.characters.slice(first,i+1).join('')]
   for(let j=0;j<group.length;j++){
    chars.push(group[j]);st.push(s[i]+(e[i]-s[i])*j/group.length);en.push(s[i]+(e[i]-s[i])*(j+1)/group.length)
   }
@@ -79,7 +107,8 @@ export function chooseTimeline(text,data,duration){
  return {kind:'estimate',cues:estimated(text,duration)}
 }
 // Absolute media time gives identical poses when scrubbing, resuming or changing playback speed.
-export function atTime(seq,t){
+export function atTime(seq,t,offsetMs=0){
+ t+=offsetMs/1000
  const silent={code:'SIL',weights:{}}
  if(!seq.length||!Number.isFinite(t))return silent
  let a=0,b=seq.length

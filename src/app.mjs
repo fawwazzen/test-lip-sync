@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {sounds,plain,peak,estimated,chooseTimeline,atTime} from './sync.mjs'
+import {sounds,plain,peak,estimated,deviceTimeline,chooseTimeline,atTime} from './sync.mjs'
 import example from './sample.json'
 const $=id=>document.getElementById(id)
 const stage=$('stage'), audio=$('player')
@@ -434,24 +434,31 @@ function speak(){
  const id=begin(text);if(!id)return
  if($('el').checked)return eleven(text,id)
  const rate=+$('rate').value
- seq=estimated(text,0,.098*+$('dur').value/rate)
+ const unit=.098*+$('dur').value/rate
  $('stamp').textContent='Perkiraan'
  if($('snd').checked&&'speechSynthesis'in window){
   mode='browser'
+  const speech=deviceTimeline(text,unit)
+  seq=speech.cues
   const u=new SpeechSynthesisUtterance(plain(text));browserUtterance=u
   const voice=idVoices().find(x=>x.name===$('voice').value)||idVoices()[0]
   if(voice)u.voice=voice
   u.lang='id-ID';u.rate=rate
   u.onstart=()=>{if(id===requestNo){t0=performance.now();playing=true}}
   u.onboundary=e=>{
-   if(id!==requestNo||e.name!=='word'||!Number.isInteger(e.charIndex))return
-   const part=text.slice(e.charIndex)
-   if(part){seq=estimated(part,0,.098*+$('dur').value/rate);t0=performance.now()}
+   if(id!==requestNo||mode!=='browser'||e.name!=='word')return
+   const now=performance.now()
+   const word=speech.boundary(e.charIndex,now/1000)
+   if(!word)return
+   seq=word;t0=now
+   $('stamp').textContent='Per kata'
+   status('Suara perangkat · Awal kata dari browser, gerak tiap bunyi diperkirakan.')
   }
   u.onerror=()=>{if(id===requestNo){playing=false;mode='none';status('Suara perangkat tidak tersedia. Coba audio lokal atau ElevenLabs.',true)}}
   u.onend=()=>{if(id===requestNo){playing=false;mode='none';status('Suara perangkat selesai.')}}
   status('Suara perangkat · Timing perkiraan.');speechSynthesis.speak(u)
  }else{
+  seq=estimated(text,0,unit)
   mode='silent';t0=performance.now();playing=true;status('Gerak tanpa audio · Timing perkiraan.')
  }
 }
@@ -554,12 +561,12 @@ function tick(ms){
   // Never restart a separate animation timer on 'playing'. Audio time also handles stalls and seeks.
   playing=!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2
   const pos=audio.currentTime
-  if(!audio.ended)hit=atTime(seq,pos+Number($('offset').value)/1000)
+  if(!audio.ended)hit=atTime(seq,pos,Number($('offset').value))
   const stamp=pos.toFixed(2).replace('.',',')+' dtk'
   if($('pos').textContent!==stamp)$('pos').textContent=stamp
  }else if(playing){
   const sec=(ms-t0)/1000
-  hit=atTime(seq,sec)
+  hit=atTime(seq,sec,mode==='browser'?Number($('offset').value):0)
   if(mode!=='browser'&&sec>=(seq.at(-1)?.end??0)){
    playing=false;mode='none';status('Selesai.');$('stamp').textContent='Siap'
   }

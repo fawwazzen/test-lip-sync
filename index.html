@@ -89,15 +89,15 @@ h1{letter-spacing:-.5px}
         <div class="row">
           <button class="main" id="go" disabled>Ucapkan</button>
           <button id="stop">Berhenti</button>
-          <button id="demo" disabled>Coba audio lokal</button>
-          <label class="chk"><input type="checkbox" id="snd" checked> Suara perangkat</label>
+          <button id="demo" disabled>Putar contoh tetap</button>
+          <label class="chk"><input type="checkbox" id="snd" checked> Suara perangkat (perkiraan)</label>
           <label class="chk"><input type="checkbox" id="el"> Suara ElevenLabs (maks. 400 karakter di Vercel)</label>
           <label class="btn" for="file">Ganti model</label>
           <label class="btn" for="response">Buka JSON ElevenLabs</label>
           <input id="response" type="file" accept=".json,application/json" hidden>
         </div>
         <audio id="player" preload="auto" controls hidden></audio>
-        <p class="hint" id="voiceHint">Contoh lokal bersuara sintetis. ElevenLabs menggunakan /api/tts di servermu.</p>
+        <p class="hint" id="voiceHint">Klik Ucapkan untuk membaca teksmu. ElevenLabs menyediakan waktu per karakter. Contoh tetap memakai rekaman sendiri.</p>
       </div>
       <div>
         <div class="ctl"><span>Pilihan suara</span><select id="voice" aria-label="Pilihan suara"></select><output></output></div>

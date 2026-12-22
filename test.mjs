@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
 import {readFile} from 'node:fs/promises'
 import {sounds,estimated,atTime,chooseTimeline} from './src/sync.mjs'
+import * as sync from './src/sync.mjs'
 const file=path=>readFile(new URL(path,import.meta.url))
 // Only the user's file selection may start the avatar loader.
 const app=(await file('./src/app.mjs')).toString()
@@ -28,6 +29,23 @@ for(const name of ['Face','Teeth','Tongue']){
 }
 assert.equal(gltf.animations.length,8)
 const plan=chooseTimeline(sample.text,sample,5.59)
+// Shared timestamps must not turn the entire utterance into an estimate.
+const shared={characters:['b','a',' ','m','i'],character_start_times_seconds:[.2,.2,.4,1,1.1],character_end_times_seconds:[.4,.4,.5,1.1,1.3]}
+const grouped=chooseTimeline('ba mi',{alignment:shared},1.4)
+assert.equal(grouped.kind,'alignment')
+assert.equal(atTime(grouped.cues,.24).code,'MBP')
+assert.equal(atTime(grouped.cues,.36).code,'A')
+assert.equal(atTime(grouped.cues,.8).code,'SIL')
+assert.equal(atTime(grouped.cues,1.05).code,'MBP')
+// Device speech must wait for the next word even during long pauses.
+const speech=sync.deviceTimeline('Bima, makan.',.1)
+assert.equal(speech.boundary(0,0)[0].code,'MBP')
+assert.equal(atTime(speech.cues,.65).code,'SIL')
+assert.equal(speech.boundary(6,1.2)[0].code,'MBP')
+assert.equal(speech.boundary(6,1.21),null)
+assert.equal(speech.boundary(0,1.3),null)
+assert.equal(atTime(speech.cues,.03,60).code,'A')
+assert.equal(atTime(speech.cues,.03,-60).code,'SIL')
 assert.equal(plan.kind,'alignment')
 for(const [time,code] of [[0,'SIL'],[.174,'A'],[.915,'MBP'],[.415,'O'],[2.42,'NG'],[.175,'A'],[3.28,'SIL'],[6,'SIL']]){
  assert.equal(atTime(plan.cues,time).code,code)
