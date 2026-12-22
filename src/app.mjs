@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {sounds,plain,peak,estimated,deviceTimeline,chooseTimeline,atTime} from './sync.mjs'
 import example from './sample.json'
+import {setupTabs,setupSpeech,setupTransport,textLimit,fillTrack} from './studio.mjs'
 const $=id=>document.getElementById(id)
 const stage=$('stage'), audio=$('player')
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'high-performance'})
@@ -23,6 +24,15 @@ let browserUtterance=null,modelGeneration=0
 const faceMeshes=new Set()
 const nativeTiming=()=>mode==='media'&&!!activeURL
 const status=(msg,bad=false)=>{ $('status').textContent=msg;$('status').className=bad?'bad':'ok' }
+setupTabs()
+setupTransport(audio,status)
+const refreshSpeech=setupSpeech(()=>!!model)
+function showCamera(full){
+ fullBody=full
+ $('faceCam').setAttribute('aria-pressed',String(!full))
+ $('bodyCam').setAttribute('aria-pressed',String(full))
+ frameCam(full)
+}
 function frameCam(full){
  if(!frameInfo)return
  const {x,y,z,h,faceY}=frameInfo
@@ -113,8 +123,12 @@ function onLoad(gltf){
  if(!Number.isFinite(h)||h<=0)throw Error('Model tidak memiliki geometri yang terlihat.')
  const faceY=headBone?headBone.getWorldPosition(new THREE.Vector3()).y+h*.045:box.max.y-h*.19
  frameInfo={...center,h,faceY}
- fullBody=false;$('cam').textContent='Lihat badan';frameCam(false);setupAnim(gltf.animations||[])
- $('empty').hidden=true;$('reading').hidden=false;$('go').disabled=false;$('demo').disabled=false
+ showCamera(false);setupAnim(gltf.animations||[])
+ $('empty').hidden=true
+ for(const id of ['reading','camera','fileinfo','replace'])$(id).hidden=false
+ $('demo').disabled=false;$('openJson').disabled=false
+ for(const pad of $('pads').children)pad.disabled=false
+ refreshSpeech()
  const report=$('report'),sl=$('sliders');report.replaceChildren();sl.replaceChildren()
  for(const o of meshes){
   const row=document.createElement('div'),dict=o.morphTargetDictionary
@@ -126,20 +140,27 @@ function onLoad(gltf){
   const row=document.createElement('div'),title=document.createElement('span'),input=document.createElement('input')
   title.textContent=n;input.type='range';input.setAttribute('aria-label',n);input.min=0;input.max=1;input.step=.01;input.value=0
   input.oninput=()=>{manual[n]=+input.value}
+  fillTrack(input)
   row.append(title,input);sl.append(row)
  }
  const count=sounds.filter(k=>Object.keys(targets(k)).some(n=>names.has(n))).length
+ $('visemeCount').textContent=(count===sounds.length?'✓ ':'')+count+'/'+sounds.length+' viseme'
+ $('visemeCount').classList.toggle('ready',count===sounds.length)
  status(count+' dari 21 viseme cocok · '+clips.length+' animasi. '+(count?'Siap dicoba.':'Periksa nama kontrol mulut.'),count<21)
 }
-async function openModel(f){
+async function openModel(f,filename){
  const id=++modelGeneration
+ $('stage').setAttribute('aria-busy','true')
  try{
   const data=await f
   if(id!==modelGeneration)return
   const gltf=await new GLTFLoader().parseAsync(data,'')
   if(id!==modelGeneration){release(gltf.scene);return}
   onLoad(gltf)
+  $('filename').textContent=filename
+  $('filename').title=filename
  }catch(e){if(id===modelGeneration){$('empty').hidden=!!model;status('Model belum bisa dimuat. Pilih GLB dari perangkat. '+e.message,true)}}
+ finally{if(id===modelGeneration)$('stage').removeAttribute('aria-busy')}
 }
 
 const MIX = {A:{viseme_aa:1},E:{viseme_E:1},PEPET:{viseme_E:.4,jawOpen:.2},I:{viseme_I:1},O:{viseme_O:1},U:{viseme_U:1},
@@ -155,7 +176,7 @@ function fillVoices(){
   sel.innerHTML = '';
   if (!list.length){
     const o = document.createElement('option');
-    o.textContent = 'Tidak ada suara Indonesia di perangkat ini';
+    o.textContent = 'Suara bawaan browser';
     sel.appendChild(o); return;
   }
   list.forEach(v => {
@@ -315,8 +336,8 @@ function exprFrame(t){
   if (headBone && face) applyHead(hy, hp);
   return out;
 }
-$('emoI').oninput = e => { $('emoIO').textContent = (+e.target.value).toFixed(2); };
-$('look').oninput = e => { $('lookO').textContent = (+e.target.value).toFixed(2); };
+$('emoI').oninput = e => { $('emoIO').textContent = (+e.target.value).toFixed(2).replace('.',','); };
+$('look').oninput = e => { $('lookO').textContent = (+e.target.value).toFixed(2).replace('.',','); };
 
 function applyLight(){
   const cols = { neutral: [0xffffff, 0xe6eefb], blue: [0x9fb8ff, 0x7a6a62], warm: [0xfff0dd, 0x6a5a4a] }[$('lSky').value];
@@ -325,7 +346,7 @@ function applyLight(){
   sun.intensity = +$('lSun').value;
   renderer.toneMapping = { none: THREE.NoToneMapping, aces: THREE.ACESFilmicToneMapping, reinhard: THREE.ReinhardToneMapping, cineon: THREE.CineonToneMapping }[$('lTone').value];
   renderer.toneMappingExposure = +$('lExp').value;
-  ['lExp', 'lHemi', 'lSun'].forEach(id => { $(id + 'O').textContent = (+$(id).value).toFixed(2); });
+  ['lExp', 'lHemi', 'lSun'].forEach(id => { $(id + 'O').textContent = (+$(id).value).toFixed(2).replace('.',','); });
 }
 ['lExp', 'lHemi', 'lSun', 'lSky', 'lTone'].forEach(id => $(id).addEventListener('input', applyLight));
 
@@ -338,17 +359,20 @@ function stop(announce=true){
  ++requestNo;requestController?.abort();requestController=null;loaded=0;mode='none';playing=false
  seq=[];cancelVoice();audio.pause();audio.removeAttribute('src');audio.load()
  if(activeURL)URL.revokeObjectURL(activeURL)
- activeURL='';audio.hidden=true
+ activeURL='';$('transport').hidden=true
+ $('sourceInfo').hidden=true;$('stop').disabled=true
+ refreshSpeech()
  $('stamp').textContent='Siap';$('now').textContent='Diam'
  if(announce)status('Pemutaran dihentikan.')
 }
 function clearManual(){
  for(const k in manual)manual[k]=0
- for(const el of $('sliders').querySelectorAll('input'))el.value='0'
+ for(const el of $('sliders').querySelectorAll('input')){el.value='0';fillTrack(el)}
 }
 function begin(text){
  if(!model){status('Muat model GLB dulu.',true);return 0}
  stop(false);clearManual();autoEmo=detectEmotion(text);autoGain=text.includes('!')?1.15:1
+ $('stop').disabled=false
  return requestNo
 }
 function decode64(data){
@@ -358,7 +382,7 @@ function decode64(data){
 }
 function setSpeed(){
  audio.playbackRate=+$('rate').value;audio.preservesPitch=true
- $('rateO').textContent=audio.playbackRate.toFixed(2)
+ $('rateO').textContent=audio.playbackRate.toFixed(2).replace('.',',')+'×'
 }
 let sourceLabel='',timingLabel=''
 function mediaMsg(){
@@ -375,7 +399,10 @@ audio.onwaiting=()=>{if(nativeTiming())playing=false}
 audio.onseeking=()=>{if(nativeTiming())playing=false}
 audio.onseeked=syncMedia
 audio.onerror=()=>{if(activeURL){playing=false;status('Audio tidak dapat dibaca. Periksa format respons audio.',true)}}
-audio.onratechange=()=>{if(nativeTiming()&&audio.playbackRate>=.5&&audio.playbackRate<=1.5){$('rate').value=audio.playbackRate;$('rateO').textContent=audio.playbackRate.toFixed(2)}}
+audio.onratechange=()=>{if(nativeTiming()&&audio.playbackRate>=.5&&audio.playbackRate<=1.5){
+ $('rate').value=audio.playbackRate;fillTrack($('rate'))
+ $('rateO').textContent=audio.playbackRate.toFixed(2).replace('.',',')+'×'
+}}
 async function playData(data,text,source,id){
  if(id!==requestNo)return
  const payload=data.audio_base64??data.audioBase64
@@ -383,7 +410,7 @@ async function playData(data,text,source,id){
  const bytes=decode64(payload)
  const type=String.fromCharCode(...bytes.subarray(0,4))==='RIFF'?'audio/wav':'audio/mpeg'
  activeURL=URL.createObjectURL(new Blob([bytes],{type}));const url=activeURL
- mode='media';sourceLabel=source;audio.hidden=false
+ mode='media';sourceLabel=source
  audio.src=url;audio.preload='auto';audio.defaultPlaybackRate=+$('rate').value;setSpeed()
  const controller=requestController||new AbortController();requestController=controller
  await new Promise((resolve,reject)=>{
@@ -400,9 +427,10 @@ async function playData(data,text,source,id){
  if(!(duration>0&&Number.isFinite(duration)))throw Error('Durasi audio tidak tersedia.')
  const plan=chooseTimeline(text,data,duration)
  seq=plan.cues;loaded=id;setSpeed()
+ $('transport').hidden=false;refreshSpeech()
  timingLabel=plan.kind==='estimate'?'Perkiraan dari durasi audio. Server tidak mengirim timing yang valid.':(source==='Demo lokal'?'Timing suara demo':plan.kind==='normalized_alignment'?'Timing teks normalisasi':'Timing karakter')
  mediaMsg()
- $('stamp').textContent=plan.kind==='estimate'?'Perkiraan':source==='Demo lokal'?'Demo lokal':plan.kind
+ $('stamp').textContent=plan.kind==='estimate'?'Perkiraan':source==='Demo lokal'?'Demo lokal':'Per karakter'
  if(!seq.length)throw Error('Penanda waktu kosong.')
  try{await audio.play()}catch(e){
   if(id!==requestNo)return
@@ -416,7 +444,6 @@ function fail(id,err){
  stop(false);status(err.message||'Pemutaran gagal.',true)
 }
 async function eleven(text,id){
- if(location.protocol==='file:'){status('ElevenLabs memerlukan server /api/tts. Gunakan paket server atau buka respons JSON yang sudah ada.',true);return}
  status('Meminta suara dan timing ElevenLabs…')
  requestController=new AbortController()
  try{
@@ -430,7 +457,8 @@ async function eleven(text,id){
 function speak(){
  const text=$('txt').value.trim()
  if(!text){status('Isi kalimat dulu.',true);return}
- if(text.length>2500){status('Batasi kalimat hingga 2.500 karakter.',true);return}
+ if(text.length>textLimit($('el').checked,location.hostname)){refreshSpeech();return}
+ if($('el').checked&&location.protocol==='file:'){status('Gunakan server untuk ElevenLabs.',true);return}
  const id=begin(text);if(!id)return
  if($('el').checked)return eleven(text,id)
  const rate=+$('rate').value
@@ -454,9 +482,11 @@ function speak(){
    $('stamp').textContent='Per kata'
    status('Suara perangkat · Awal kata dari browser, gerak tiap bunyi diperkirakan.')
   }
-  u.onerror=()=>{if(id===requestNo){playing=false;mode='none';status('Suara perangkat tidak tersedia. Coba audio lokal atau ElevenLabs.',true)}}
-  u.onend=()=>{if(id===requestNo){playing=false;mode='none';status('Suara perangkat selesai.')}}
+  u.onerror=()=>{if(id===requestNo){playing=false;mode='none';$('stop').disabled=true;status('Suara perangkat tidak tersedia. Coba audio lokal atau ElevenLabs.',true)}}
+  u.onend=()=>{if(id===requestNo){playing=false;mode='none';$('stop').disabled=true;status('Suara perangkat selesai.')}}
   status('Suara perangkat · Timing perkiraan.');speechSynthesis.speak(u)
+ }else if($('snd').checked){
+  stop(false);status('Suara perangkat tidak tersedia. Pilih Tanpa suara atau putar contoh.',true)
  }else{
   seq=estimated(text,0,unit)
   mode='silent';t0=performance.now();playing=true;status('Gerak tanpa audio · Timing perkiraan.')
@@ -464,7 +494,7 @@ function speak(){
 }
 $('demo').onclick=()=>{
  const id=begin(example.text);if(!id)return
- $('voiceHint').textContent='Demo sintetis · '+example.text
+ $('sourceInfo').hidden=false;$('sourceInfo').textContent='Rekaman contoh · '+example.text
  playData(example,example.text,'Demo lokal',id).catch(e=>fail(id,e))
 }
 $('response').onchange=async e=>{
@@ -474,13 +504,15 @@ $('response').onchange=async e=>{
   const data=JSON.parse(await f.text())
   if(id!==requestNo)return
   const ref=data.normalized_alignment?.characters?.join('')||data.alignment?.characters?.join('')||data.text||text
-  $('voiceHint').textContent='JSON lokal · '+String(ref).slice(0,180)
+  $('sourceInfo').hidden=false;$('sourceInfo').textContent='JSON lokal · '+String(ref).slice(0,180)
   autoEmo=detectEmotion(ref)
   await playData(data,plain(text.toLowerCase())===plain(ref.toLowerCase())?text:ref,'JSON lokal',id)
  }catch(e){fail(id,e)}
  finally{e.target.value=''}
 }
-$('go').onclick=()=>{$('voiceHint').textContent=$('el').checked?'Teks dikirim ke /api/tts. Suara dan timing berasal dari respons yang sama.':$('snd').checked?'Suara perangkat menggunakan perkiraan durasi.':'Gerak tanpa suara menggunakan perkiraan durasi.';speak()}
+$('go').onclick=speak
+$('openJson').onclick=()=>$('response').click()
+$('replace').onclick=()=>$('file').click()
 $('stop').onclick=()=>stop()
 $('filebtn').onclick=()=> $('file').click()
 $('file').onchange=e=>{
@@ -489,21 +521,15 @@ $('file').onchange=e=>{
  e.target.value=''
  if(!/\.glb$/i.test(f.name)){status('Pilih file berformat .glb.',true);return}
  stop(false)
- status('Membaca model…')
- openModel(f.arrayBuffer())
+ status('Membaca '+f.name+'…')
+ openModel(f.arrayBuffer(),f.name)
 }
 $('rate').oninput=setSpeed
 $('offset').oninput=()=>{$('offsetO').textContent=(+$('offset').value>0?'+':'')+$('offset').value+' ms'}
-$('dur').oninput=e=>{$('durO').textContent=(+e.target.value).toFixed(2)}
-let oldDevice=$('snd').checked
-$('el').onchange=()=>{
- if($('el').checked){oldDevice=$('snd').checked;$('snd').checked=false}
- else $('snd').checked=oldDevice
- for(const k of ['snd','voice','dur'])$(k).disabled=$('el').checked
- $('voiceHint').textContent=$('el').checked?(location.protocol==='file:'?'Untuk ElevenLabs, jalankan server lokal atau buka JSON yang sudah tersimpan.':'Ucapkan akan meminta suara ElevenLabs dari /api/tts dan dapat memakai kuota.'):'Suara perangkat memakai perkiraan waktu. Demo lokal sudah memiliki penanda waktu.'
-}
+$('dur').oninput=e=>{$('durO').textContent=(+e.target.value).toFixed(2).replace('.',',')+'×'}
 $('pp').onclick=()=>{paused=!paused;if(action)action.paused=paused;$('pp').textContent=paused?'Lanjut gerak':'Jeda gerak'}
-$('cam').onclick=()=>{fullBody=!fullBody;frameCam(fullBody);$('cam').textContent=fullBody?'Lihat wajah':'Lihat badan'}
+$('faceCam').onclick=()=>showCamera(false)
+$('bodyCam').onclick=()=>showCamera(true)
 $('clip').onchange=()=>{$('autoanim').checked=false;playClip(+$('clip').value,playing)}
 function pulse(code){
  const id=begin('');if(!id)return
@@ -512,7 +538,7 @@ function pulse(code){
 }
 for(const k of sounds){
  const b=document.createElement('button')
- b.textContent=k.replace('_',' ');b.onclick=()=>pulse(k);$('pads').append(b)
+ b.disabled=true;b.textContent=k.replace('_',' ');b.onclick=()=>pulse(k);$('pads').append(b)
 }
 
 // Multi-mesh rig. Keep the mouth on the media clock, including the teeth and tongue.
@@ -568,7 +594,7 @@ function tick(ms){
   const sec=(ms-t0)/1000
   hit=atTime(seq,sec,mode==='browser'?Number($('offset').value):0)
   if(mode!=='browser'&&sec>=(seq.at(-1)?.end??0)){
-   playing=false;mode='none';status('Selesai.');$('stamp').textContent='Siap'
+   playing=false;mode='none';$('stop').disabled=true;status('Selesai.');$('stamp').textContent='Siap'
   }
  }
  $('pos').hidden=!nativeTiming()||!loaded

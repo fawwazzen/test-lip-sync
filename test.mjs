@@ -7,6 +7,74 @@ import * as sync from './src/sync.mjs'
 const file=path=>readFile(new URL(path,import.meta.url))
 // Only the user's file selection may start the avatar loader.
 const app=(await file('./src/app.mjs')).toString()
+const page=(await file('./index.html')).toString()
+const studio=await import('./src/studio.mjs')
+assert.equal(studio.textLimit(true,'test-lip-sync.vercel.app'),400)
+assert.equal(studio.textLimit(true,'127.0.0.1'),2500)
+assert.equal(studio.textLimit(false,'test-lip-sync.vercel.app'),2500)
+assert.equal(studio.clock(65.34),'1:05')
+assert.equal(studio.clock(NaN),'0:00')
+assert.equal(studio.tabIndex('ArrowLeft',0,3),2)
+assert.equal(studio.tabIndex('ArrowRight',2,3),0)
+assert.equal(studio.tabIndex('End',0,3),2)
+assert.equal(studio.tabIndex('Tab',0,3),null)
+// Simulate the studio controls without a browser, network access or an API key.
+{
+ const controls=Object.fromEntries([...page.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{
+  style:{setProperty(){}},setAttribute(){},classList:{toggle(){}}
+ }]))
+ const {snd,el,txt,go,seek,toggleAudio}=controls
+ globalThis.document={
+  getElementById:id=>controls[id],addEventListener(){},
+  querySelectorAll:selector=>selector==='[name=source]'?[snd,el,controls.silent]:[]
+ }
+ globalThis.location={hostname:'test-lip-sync.vercel.app'}
+ try{
+  snd.checked=true;txt.value='x'.repeat(401)
+  let ready=false
+  const refresh=studio.setupSpeech(()=>ready)
+  assert.ok(go.disabled)
+  ready=true;refresh()
+  assert.equal(go.disabled,false)
+  snd.checked=false;el.checked=true;el.onchange()
+  assert.ok(go.disabled)
+  assert.equal(txt.value.length,401)
+  assert.equal(controls.limitHint.hidden,false)
+  txt.value=txt.value.slice(0,400);txt.oninput()
+  assert.equal(go.disabled,false)
+  assert.equal(controls.total.textContent,'400 / 400')
+  const events={}
+  toggleAudio.querySelector=()=>({getAttribute(){},setAttribute(){}})
+  const media={paused:true,currentTime:0,duration:6,addEventListener(name,fn){events[name]=fn},
+   play(){this.paused=false},pause(){this.paused=true}}
+  studio.setupTransport(media,assert.fail)
+  events.loadedmetadata()
+  assert.equal(seek.max,6)
+  await toggleAudio.onclick()
+  assert.equal(media.paused,false)
+  seek.value='1.25';seek.oninput();events.seeked()
+  assert.equal(media.currentTime,1.25)
+  assert.equal(controls.elapsed.textContent,'0:01')
+  await toggleAudio.onclick()
+  assert.equal(media.paused,true)
+  controls.volume.value='0';controls.volume.oninput({target:controls.volume})
+  controls.mute.onclick()
+  assert.equal(media.muted,false)
+  assert.ok(media.volume>0)
+ }finally{delete globalThis.document;delete globalThis.location}
+}
+const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+assert.equal(new Set(ids).size,ids.length,'ID kontrol harus unik')
+const ui=await file('./src/studio.mjs')
+for(const [,id] of (app+ui).matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(id),'Kontrol hilang: '+id)
+assert.equal(page.match(/<h1\b/g)?.length,1)
+assert.equal(page.match(/role="tab"/g)?.length,3)
+assert.equal(page.match(/name="source"/g)?.length,3)
+assert.match(page,/id="snd"[^>]*checked/)
+assert.match(page,/id="counter"/)
+assert.match(page,/id="seek"/)
+for(const [,id] of page.matchAll(/aria-controls="([^"]+)"/g))assert.ok(ids.includes(id))
+for(const id of ['filename','faceCam','bodyCam','visemeCount','filebtn','replace'])assert.ok(ids.includes(id),id)
 assert.equal(app.match(/(?<!function )\bopenModel\(/g)?.length,1,'Avatar harus dipilih secara manual')
 const picker={click(){this.clicked=true}}
 const button={},opened=[]

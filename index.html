@@ -3,136 +3,287 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tes lipsync Indonesia</title>
+<title>Lipsync Studio · Bahasa Indonesia</title>
 <style>
-:root{--bg:#eef1f4;--surface:#ffffff;--ink:#12181f;--muted:#5b6672;--line:#d3dae1;--accent:#1b7f79;--accent-ink:#ffffff;--warn:#a4570b;color-scheme:light;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--surface:#1c2229;--ink:#e8edf2;--muted:#98a4b0;--line:#2d3640;--accent:#4fc3b8;--accent-ink:#0c1a18;--warn:#e0a35c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14181d;--surface:#1c2229;--ink:#e8edf2;--muted:#98a4b0;--line:#2d3640;--accent:#4fc3b8;--accent-ink:#0c1a18;--warn:#e0a35c;color-scheme:dark}
-*,*::before,*::after{box-sizing:inherit}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-main{height:100%;max-width:1100px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
-h1{font-size:24px;margin:0 0 6px;font-weight:600}
-p{margin:0;color:var(--muted)}
-#stage{position:relative;flex:1 1 auto;min-height:220px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-#stage canvas{display:block;width:100%;height:100%}
-#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
-#empty .box{display:grid;gap:14px;justify-items:center}
-#dock{flex:0 0 auto;max-height:46%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px}
-.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
-@media (max-width:700px){.top{grid-template-columns:1fr}}
-textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:none}
-textarea:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,#filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;display:inline-block}
-.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.chk{display:flex;gap:6px;align-items:center;font-size:14px}
-.ctl{display:grid;grid-template-columns:120px 1fr 38px;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}
-.ctl output{text-align:right;color:var(--muted)}
-.pads{display:flex;flex-wrap:wrap;gap:6px}
-.pads button{padding:4px 10px;font-size:13px}
-#report{font-size:13px;display:grid;gap:4px;margin-top:10px}
-#report div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:3px}
-.ok{color:var(--accent)}.bad{color:var(--warn)}
-#status{font-size:13px;min-height:1.3em}
-details summary{cursor:pointer;font-weight:600;font-size:14px}
-#sliders{max-height:220px;overflow:auto;margin-top:8px}
-#sliders div{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:center;font-size:12px}
-.hint{font-size:12px;margin-top:4px}
-select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+*{box-sizing:border-box}
 [hidden]{display:none!important}
-button{cursor:pointer}
-button:hover,.btn:hover{filter:brightness(.95)}
-#stage{background:radial-gradient(ellipse at 50% 44%,var(--surface),var(--bg))}
-#stage .readout{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;pointer-events:none;max-width:calc(100% - 24px)}
-.readout>*{font-size:13px;font-weight:600;border-radius:8px;padding:6px 10px;background:var(--surface);border:1px solid var(--line)}
-#now{color:var(--accent);font-variant-numeric:tabular-nums}
-#stamp{font-weight:400;color:var(--muted);font-size:12px}
-#dock{max-height:49%;scrollbar-width:thin}
-#player{width:100%;height:36px;display:block;margin-top:7px}
-#demo{color:var(--accent);border-color:var(--accent)}
-#offsetRow{grid-template-columns:120px 1fr 70px}
-#status{font-weight:600}
-#sliders div{grid-template-columns:minmax(135px,1fr) minmax(85px,1.4fr)}
-:root{font-family:system-ui,sans-serif}
-@media (min-width:970px){main{max-width:1380px;padding:18px;display:grid;grid-template-columns: minmax(0,1.3fr) minmax(430px,1fr);grid-template-rows:minmax(0,1fr);gap:16px}#dock{max-height:none;align-content:start;padding:19px;gap:13px}.top{grid-template-columns:1fr}#stage{min-height:0}.ctl{margin-bottom:8px}textarea{min-height:76px}}
-@media(max-width:700px){main{padding:8px;gap:8px}.row{gap:6px}button,.btn{padding:7px 11px}#dock{max-height:54%}.readout>*{font-size:11px}}
-#pos{font-size:12px;font-variant-numeric:tabular-nums;font-weight:500}
-#animrow{border-top:1px solid var(--line);padding-top:13px;margin-top:0}
-button:disabled{cursor:wait;opacity:.6}
-input[type=range],input[type=checkbox]{accent-color:var(--accent)}
-input[type=range]{min-width:0}
-h1{letter-spacing:-.5px}
-#status{line-height:1.35}
-@media (min-width:970px){#dock{gap:14px}.top{gap:16px}.top>div+div{border-top:1px solid var(--line);padding-top:14px}#stage .readout{top:16px;left:16px}}
-@media (max-width:700px){.readout{gap:4px!important}.readout>*{padding:4px 7px}#stamp,#pos{font-size:10px}.ctl{grid-template-columns:112px minmax(0,1fr) 33px;gap:5px}#offsetRow{grid-template-columns:112px minmax(0,1fr) 56px}}
+:root{
+ color-scheme:dark;
+ --bg:#16171c;--panel:#1d1e24;--field:#15161b;--text:#f5f6fa;--muted:#b7bac6;
+ --line:#373940;--edge:#525560;--accent:#c3f764;--tint:#343f22;--warning:#ffbf88;--pad:clamp(20px,2.35vw,40px);
+ font:15px/1.45 "Inter","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)
+}
+:root.light{color-scheme:light;--bg:#fafbfd;--panel:#fff;--field:#f5f6f8;--text:#171a20;--muted:#555d69;--line:#d4d8de;--edge:#9ca2ad;--accent:#416605;--tint:#e7f5cf;--warning:#95370b}
+body,h1,h2,p,fieldset{margin:0}
+body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,textarea,input,select{font:inherit;color:inherit}
+button,summary,select,input{cursor:pointer}
+button,select,textarea{background:transparent;border:1px solid var(--edge);border-radius:9px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 14px;font-weight:550;transition:background .15s,border-color .15s}
+button:enabled:hover,summary:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+button:disabled{opacity:.48;cursor:not-allowed}
+:focus-visible,.segment label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+svg{height:20px;width:20px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.primary,.primary:enabled:hover,#camera [aria-pressed=true]{background:#c3f764;color:#172009;border-color:transparent;font-weight:700}
+.primary:enabled:hover{background:#d4ff8b}
+header,.row,.split,.badge,#transport,.readout,.actions,.secondary{display:flex;align-items:center;gap:12px}
+header,.split{justify-content:space-between}
+header{padding:12px 24px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line);min-width:0}
+h1{display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:21px;font-weight:660;letter-spacing:-.65px}
+h1 svg{color:var(--accent);width:36px;height:32px;stroke-width:2.6}
+header .row,#fileinfo{min-width:0}
+#fileinfo{font-size:14px;color:var(--muted);gap:8px}
+#filename{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#replace{flex:none;font-size:14px}
+.icon{width:44px;padding:0;flex:none;border-color:transparent}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(388px,36vw,560px);min-height:0}
+#stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#485d78 0%,#2c3a51 51%,#182232 100%);color:#fafbff;--accent:#c3f764}
+#stage:before{content:"";position:absolute;inset:45% -90% -45%;background-image:linear-gradient(#bfdbff38 1px,transparent 1px),linear-gradient(90deg,#bfdbff38 1px,transparent 1px);background-size:clamp(46px,6vw,108px) clamp(46px,6vw,108px);transform:perspective(420px) rotateX(63deg);transform-origin:50% 0;mask-image:linear-gradient(transparent,#000 70%);pointer-events:none;z-index:-1}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px;background:radial-gradient(ellipse at 50% 42%,#24304150,#10182366)}
+#empty h2{font-size:clamp(23px,2.2vw,36px);font-weight:620;letter-spacing:-.04em}
+#empty p{max-width:33ch;color:#d6deea;margin:8px 0 24px}
+#filebtn{min-height:48px;padding-inline:24px}
+#emblem{width:116px;height:116px;margin-bottom:22px;background:#ffffff08;border:1px solid #ffffff26;display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 12px #ffffff06,0 0 0 26px #ffffff03}
+#emblem svg{width:64px;height:64px;stroke-width:1;color:var(--accent);fill:#c3f76416}
+#reading{position:absolute;top:20px;left:20px;right:20px;justify-content:space-between;pointer-events:none;flex-wrap:wrap}
+.badge,#camera,#transport{background:#12151dec;border:1px solid #ffffff40;box-shadow:0 4px 20px #0002;backdrop-filter:blur(12px)}
+.badge{font-size:13px;font-weight:550;border-radius:9px;padding:8px 12px;gap:8px}
+#now,#visemeCount.ready{color:var(--accent)}
+#stamp,#pos{color:#d1d7e0;font-size:12px}
+#camera{display:flex;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border-radius:13px;padding:4px}
+#camera button{border:0;min-width:104px}
+#stage:has(#transport:not([hidden])) #camera{bottom:98px}
+#transport{position:absolute;bottom:18px;left:20px;right:20px;padding:8px 14px;border-radius:13px;font-size:14px;font-variant-numeric:tabular-nums}
+#transport button{color:var(--accent)}
+#seek{flex:1}
+#volume{width:14%;max-width:104px}
+#dock{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line);min-width:0}
+nav{display:flex;margin:0 var(--pad);border-bottom:1px solid var(--line);gap:clamp(16px,2.4vw,40px)}
+[role=tab]{border:0;position:relative;color:var(--muted);border-radius:0;padding:20px 4px;font-size:16px}
+[role=tab][aria-selected=true]{color:var(--text);font-weight:650}
+[role=tab][aria-selected=true]:after{content:"";height:3px;background:var(--accent);position:absolute;bottom:-1px;left:0;right:0;border-radius:3px}
+#panels{overflow:auto;flex:1;scrollbar-width:thin}
+[role=tabpanel]{display:grid;align-content:start;gap:clamp(18px,2.7vh,30px);padding:var(--pad);grid-template-columns:minmax(0,1fr)}
+fieldset{border:0;padding:0;min-inline-size:0}
+legend,.label,h2,.ctl label,summary{font-weight:600;font-size:15px;padding:0}
+legend,.split{margin-bottom:10px}
+textarea,select{width:100%;display:block;background:var(--field);border-color:var(--edge);padding:10px 12px}
+textarea{resize:vertical;min-height:86px;height:clamp(92px,13vh,160px);font-size:16px;line-height:1.55}
+select{min-height:44px}
+small,.hint,output,#report{color:var(--muted);font-size:13px}
+.hint{margin-top:8px;overflow-wrap:anywhere}
+#counter,output{font-variant-numeric:tabular-nums}
+#counter.over small{color:inherit}
+#mute[aria-pressed=true]{position:relative;color:#d2d5dc}
+#mute[aria-pressed=true]:after{content:"";position:absolute;width:25px;height:2px;transform:rotate(-45deg);background:currentColor;box-shadow:0 1px 0 #14171e}
+#stage[aria-busy=true] #filebtn{cursor:progress;opacity:.75}
+.bad,#counter.over{color:var(--warning)}
+.segment{display:flex;min-width:0;border:1px solid var(--edge);border-radius:9px}
+.segment label{display:grid;position:relative;place-items:center;cursor:pointer;flex:1;min-height:44px;font-weight:550;font-size:14px;text-align:center}
+.segment label+label{border-left:1px solid var(--edge)}
+.segment label:has(:checked){background:var(--tint);color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.segment label:first-child{border-radius:8px 0 0 8px}
+.segment label:last-child{border-radius:0 8px 8px 0}
+.segment input{position:absolute;opacity:0;width:1px;height:1px}
+.ctl{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
+.ctl label{grid-column:1/-1}
+.ctl select{grid-column:1/-1}
+.ctl output{min-width:52px;text-align:right;color:var(--text);font-size:14px}
+input{accent-color:var(--accent);margin:0}
+input[type=range]{min-width:0;width:100%;height:26px;appearance:none;background:transparent}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:#797e8b}
+input[type=range]::-moz-range-progress{background:var(--accent);height:5px;border-radius:4px}
+input[type=range]::-moz-range-thumb{background:var(--text);border:0;width:16px;height:16px}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--fill,50%),#797e8b var(--fill,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--text);width:16px;height:16px;margin-top:-5.5px;border-radius:50%}
+.actions button{min-height:52px;font-size:17px}
+#go,.secondary button{flex:1}
+#stop{width:52px}
+.secondary{margin-top:12px}
+.secondary button{font-size:14px;padding:8px 4px}
+.stack,details[open]{display:grid;gap:16px}
+.stack:empty{display:none}
+details{border-top:1px solid var(--line);padding-top:16px}
+summary{color:var(--muted);padding:4px 0}
+.chk{display:flex;align-items:center;gap:12px;min-height:36px}
+.chk input{width:18px;height:18px}
+#pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px}
+#pads button{padding:6px;font-size:13px}
+#pads button:active{background:var(--accent);color:var(--bg)}
+#report,#sliders{overflow-wrap:anywhere;line-height:1.8}
+#sliders div{font-size:13px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;min-height:36px}
+#status{margin:0 var(--pad);padding:16px 0 max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:14px;overflow-wrap:anywhere}
+#status:before{content:"";height:8px;width:8px;border-radius:50%;background:currentColor;flex:none}
+#status.ok:before{background:var(--accent)}
+@media(min-width:861px) and (max-height:800px){
+ :root{--pad:20px}
+ header{padding-block:6px}
+ [role=tab]{padding-block:12px}
+ [role=tabpanel]{gap:14px;padding-block:16px}
+ .stack{gap:10px}
+ #status{padding-block:10px}
+ textarea{height:86px}
+}
+@media(max-width:860px){
+ :root{--pad:20px}
+ body{height:auto;display:block}
+ header{padding:8px 16px}
+ main{display:block}
+ #stage{position:sticky;top:0;z-index:2;height:clamp(280px,42svh,490px)}
+ #dock{border:0}
+ #panels{overflow:visible;order:2}
+ #status{order:0;padding:10px 0;border:0;font-size:13px}
+ nav{order:1;justify-content:space-between;gap:4px}
+ [role=tab]{padding:10px 4px}
+ [role=tabpanel]{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+ #emblem{width:68px;height:68px;margin-bottom:16px}
+ #emblem svg{width:42px;height:42px}
+ #empty p{margin:4px 0 14px;font-size:14px}
+ #camera{bottom:10px}
+ #camera button{min-width:88px;font-size:13px;padding:6px}
+ #transport{bottom:8px;left:8px;right:8px;padding:2px 6px;gap:6px;font-size:12px}
+ #volume{display:none}
+ #stage:has(#transport:not([hidden])) #camera{bottom:66px;left:auto;right:8px;transform:none;flex-direction:column}
+ #stage:has(#transport:not([hidden])) #camera button{min-width:44px;font-size:0;gap:0}
+ #reading{top:8px;left:8px;right:8px;gap:4px}
+ .badge{font-size:11px;padding:5px 8px;gap:5px}
+ #pos{display:none}
+ #stamp{font-size:10px}
+ #fileinfo{display:none}
+ html{scroll-padding-top:calc(clamp(280px,42svh,490px) + 12px)}
+}
+@media(max-width:520px){
+ :root{--pad:16px}
+ header{padding-inline:12px}
+ h1{font-size:17px;gap:6px}
+ h1 svg{width:26px}
+ header .row{gap:4px}
+ #replace{padding-inline:10px}
+ #replace span{display:none}
+ .segment label,.secondary button{font-size:13px}
+ [role=tab]{font-size:14px}
+}
+@media(max-width:860px) and (max-height:640px){#stage{position:relative}html{scroll-padding-top:12px}}
 </style>
 </head>
 <body>
-<main>
-  <div id="stage">
-    <div class="readout" hidden id="reading"><strong id="now">Diam</strong><span id="stamp">Siap</span><span hidden id="pos"></span></div>
-    <div id="empty"><div class="box">
-      <h1>Tes lipsync Indonesia</h1>
-      <p>Pilih avatar dari perangkatmu. File diproses langsung di browser.</p>
-      <button type="button" class="main" id="filebtn">Pilih file .glb</button>
-    </div></div>
+<header>
+  <h1><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M2 10v4m5-9v14M12 2v20m5-16v12m5-8v4"/></svg>Lipsync Studio</h1>
+  <div class="row">
+    <div id="fileinfo" class="row" hidden><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M12 2 2 7.5v10L12 23l10-5.5v-10L12 2Zm0 21V13L2 7.5M12 13l10-5.5M7 5l10 5.5"/></svg><span id="filename"></span></div>
+    <button id="replace" aria-label="Ganti GLB" title="Ganti GLB" hidden><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M12 16V3m-6 6 6-6 6 6M3 14v6h18v-6"/></svg><span>Ganti GLB</span></button>
+    <button id="theme" class="icon" aria-label="Tema terang" aria-pressed="false" title="Ganti tema"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0"/></svg></button>
   </div>
-  <div id="dock">
-    <div><h1>Tes lipsync Indonesia</h1><p id="status" role="status">Pilih file .glb untuk memulai.</p></div>
-    <div class="top">
+</header>
+<main>
+  <section id="stage" aria-label="Pratinjau avatar">
+    <input id="file" type="file" accept=".glb" aria-label="File avatar GLB" hidden>
+    <div id="empty">
+      <div id="emblem"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M12 2 2 7.5v10L12 23l10-5.5v-10L12 2Zm0 21V13L2 7.5M12 13l10-5.5M7 5l10 5.5"/></svg></div>
+      <h2>Pilih avatar 3D</h2>
+      <p>File GLB diproses di browser dan tetap di perangkatmu.</p>
+      <button class="primary" id="filebtn"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M12 16V3m-6 6 6-6 6 6M3 14v6h18v-6"/></svg>Pilih file .glb</button>
+    </div>
+    <div class="readout" hidden id="reading">
+      <span class="badge" id="visemeCount"></span>
+      <span class="badge"><strong id="now">Diam</strong><span id="stamp">Siap</span><span hidden id="pos"></span></span>
+    </div>
+    <div id="camera" role="group" aria-label="Jarak kamera" hidden>
+      <button id="faceCam" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M5 11V9a7 7 0 1 1 14 0v2c3 0 2 5-1 5-1 4-4 6-6 6s-5-2-6-6c-3 0-4-5-1-5Zm4 0h.1m5.9 0h.1M10 16h4"/></svg>Wajah</button>
+      <button id="bodyCam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M15 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 15l3-5h8l3 5M9 10v5l-2 7m8-12v5l2 7"/></svg>Badan</button>
+    </div>
+    <audio id="player" preload="auto" hidden></audio>
+    <div id="transport" role="group" aria-label="Pemutar audio" hidden>
+      <button class="icon" id="toggleAudio" aria-label="Putar audio"><svg aria-hidden="true" viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 4v16l14-8Z"/></svg></button>
+      <span id="elapsed">0:00</span>
+      <input type="range" id="seek" min="0" max="1" value="0" step="0.01" aria-label="Posisi audio">
+      <span id="duration">0:00</span>
+      <button class="icon" id="mute" aria-label="Bisukan audio" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+      <input type="range" id="volume" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+    </div>
+  </section>
+  <aside id="dock" aria-label="Kontrol studio">
+    <nav role="tablist" aria-label="Pengaturan">
+      <button id="voiceTab" role="tab" aria-controls="speech" aria-selected="true">Suara</button>
+      <button id="motionTab" role="tab" aria-controls="motion" aria-selected="false" tabindex="-1">Gerak</button>
+      <button id="testTab" role="tab" aria-controls="tools" aria-selected="false" tabindex="-1">Uji viseme</button>
+    </nav>
+    <div id="panels">
+    <section role="tabpanel" id="speech" aria-labelledby="voiceTab">
       <div>
-        <textarea maxlength="2500" id="txt" rows="2" aria-label="Kalimat">Halo, Bima. Selamat ulang tahun! Semoga bahagia selalu.</textarea>
-        <p class="hint">Tulis ê untuk e pepet (sêlamat) dan é untuk e taling (énak) jika perlu.</p>
-        <div class="row">
-          <button class="main" id="go" disabled>Ucapkan</button>
-          <button id="stop">Berhenti</button>
-          <button id="demo" disabled>Putar contoh tetap</button>
-          <label class="chk"><input type="checkbox" id="snd" checked> Suara perangkat (perkiraan)</label>
-          <label class="chk"><input type="checkbox" id="el"> Suara ElevenLabs (maks. 400 karakter di Vercel)</label>
-          <label class="btn" for="file">Ganti model</label>
-          <label class="btn" for="response">Buka JSON ElevenLabs</label>
+        <div class="split"><label class="label" for="txt">Kalimat</label><span id="counter"><small id="total">55 / 2500</small></span></div>
+        <textarea maxlength="2500" id="txt" rows="3" aria-describedby="counter limitHint" aria-label="Kalimat">Halo, Bima. Selamat ulang tahun! Semoga bahagia selalu.</textarea>
+        <p class="hint bad" id="limitHint" hidden></p>
+      </div>
+      <fieldset>
+        <legend>Sumber suara</legend>
+        <div class="segment">
+          <label><input type="radio" name="source" id="snd" checked>Perangkat</label>
+          <label><input type="radio" name="source" id="el">ElevenLabs</label>
+          <label><input type="radio" name="source" id="silent">Tanpa suara</label>
+        </div>
+        <p class="hint" id="voiceHint">Suara perangkat menggunakan perkiraan waktu.</p>
+      </fieldset>
+      <div class="stack">
+        <div class="ctl" id="voiceRow"><label for="voice">Pilihan suara</label><select id="voice" aria-label="Pilihan suara"></select></div>
+        <div class="ctl" id="rateRow"><label for="rate">Kecepatan</label>
+        <input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="1.00"><output id="rateO" for="rate">1,00×</output></div>
+        <div class="ctl" id="offsetRow"><label for="offset">Geser bibir</label>
+        <input id="offset" type="range" min="-220" max="220" step="5" value="0"><output id="offsetO" for="offset">0 ms</output></div>
+      </div>
+      <div>
+        <div class="actions">
+          <button id="go" class="primary" disabled><svg aria-hidden="true" viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 4v16l14-8Z"/></svg>Ucapkan</button>
+          <button id="stop" title="Berhenti" aria-label="Berhenti" disabled><svg aria-hidden="true" viewBox="0 0 24 24" style="fill:currentColor"><path d="M5 5h14v14H5Z"/></svg></button>
+        </div>
+        <div class="secondary">
+          <button id="demo" title="Putar rekaman contoh tetap" disabled><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8v8l6-4Z"/></svg>Putar contoh</button>
+          <button id="openJson" disabled><svg aria-hidden="true" viewBox="0 0 24 24" ><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></svg>Buka JSON</button>
           <input id="response" type="file" accept=".json,application/json" hidden>
         </div>
-        <audio id="player" preload="auto" controls hidden></audio>
-        <p class="hint" id="voiceHint">Klik Ucapkan untuk membaca teksmu. ElevenLabs menyediakan waktu per karakter. Contoh tetap memakai rekaman sendiri.</p>
+        <p class="hint" id="sourceInfo" hidden></p>
       </div>
-      <div>
-        <div class="ctl"><span>Pilihan suara</span><select id="voice" aria-label="Pilihan suara"></select><output></output></div>
-        <div class="ctl"><span>Kecepatan suara</span><input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="1.00"><output id="rateO">1.00</output></div>
-        <div class="ctl" id="offsetRow"><span>Geser bibir</span><input id="offset" type="range" min="-220" max="220" step="5" value="0" aria-label="Geser bibir dalam milidetik"><output id="offsetO">0 ms</output></div>
-        <div class="ctl" id="est"><span>Durasi perkiraan</span><input id="dur" type="range" min="0.5" max="2" step="0.05" value="1"><output id="durO">1.00</output></div>
-        <div class="ctl"><span>Ekspresi</span><select id="emo" aria-label="Ekspresi"><option value="auto">Otomatis dari teks</option><option value="neutral">Netral</option><option value="happy">Senang</option><option value="sad">Sedih</option><option value="angry">Marah</option><option value="surprised">Terkejut</option><option value="thinking">Berpikir</option></select><output></output></div>
-        <div class="ctl"><span>Kekuatan ekspresi</span><input id="emoI" type="range" min="0" max="1.5" step="0.05" value="1"><output id="emoIO">1.00</output></div>
-        <label class="chk"><input type="checkbox" id="idle" checked> Gerak idle otomatis (kedip, arah pandang, ekspresi halus)</label>
-        <label class="chk"><input type="checkbox" id="face" checked> Kepala dan mata menghadap kamera</label>
-        <div class="ctl"><span>Tatapan ke kamera</span><input id="look" type="range" min="0" max="1" step="0.05" value="0.75"><output id="lookO">0.75</output></div>
-        <p class="hint">Mulai dari 0 ms. Nilai positif memajukan bibir, nilai negatif menundanya. Durasi perkiraan hanya untuk suara perangkat dan gerak tanpa audio.</p>
+      <details><summary>Pelafalan dan sinkronisasi</summary>
+        <div class="ctl" id="durRow"><label for="dur">Durasi perkiraan</label>
+        <input id="dur" type="range" min="0.5" max="2" step="0.05" value="1.00"><output id="durO" for="dur">1,00×</output></div>
+        <p class="hint">Tulis ê untuk e pepet (sêlamat) dan é untuk e taling (énak). Nilai geser positif memajukan bibir, nilai negatif menundanya. Putar contoh selalu memakai rekaman tetap.</p>
+      </details>
+    </section>
+    <section role="tabpanel" id="motion" aria-labelledby="motionTab" hidden>
+      <div class="stack" id="animrow" hidden>
+        <div class="ctl" id="clipRow"><label for="clip">Animasi</label><select id="clip" aria-label="Animasi" style="flex:1;min-width:140px"></select></div>
+        <label class="chk"><input type="checkbox" id="autoanim" checked>Animasi diam dan bicara otomatis</label>
+        <button id="pp">Jeda gerak</button>
       </div>
+      <div class="ctl" id="emoRow"><label for="emo">Ekspresi</label><select id="emo" aria-label="Ekspresi"><option value="auto">Otomatis dari teks</option><option value="neutral">Netral</option><option value="happy">Senang</option><option value="sad">Sedih</option><option value="angry">Marah</option><option value="surprised">Terkejut</option><option value="thinking">Berpikir</option></select></div>
+      <div class="ctl" id="emoIRow"><label for="emoI">Kekuatan ekspresi</label>
+        <input id="emoI" type="range" min="0" max="1.5" step="0.05" value="1.00"><output id="emoIO" for="emoI">1,00</output></div>
+      <label class="chk"><input type="checkbox" id="idle" checked>Kedip dan gerak mata otomatis</label>
+      <label class="chk"><input type="checkbox" id="face" checked>Kepala dan mata menghadap kamera</label>
+      <div class="ctl" id="lookRow"><label for="look">Tatapan ke kamera</label>
+        <input id="look" type="range" min="0" max="1" step="0.05" value="0.75"><output id="lookO" for="look">0,75</output></div>
+      <details><summary>Pencahayaan</summary>
+        <div class="ctl" id="lExpRow"><label for="lExp">Eksposur</label>
+        <input id="lExp" type="range" min="0.3" max="2" step="0.05" value="1.00"><output id="lExpO" for="lExp">1,00</output></div>
+        <div class="ctl" id="lHemiRow"><label for="lHemi">Cahaya sekitar</label>
+        <input id="lHemi" type="range" min="0" max="3" step="0.05" value="1.55"><output id="lHemiO" for="lHemi">1,55</output></div>
+        <div class="ctl" id="lSunRow"><label for="lSun">Cahaya utama</label>
+        <input id="lSun" type="range" min="0" max="3" step="0.05" value="1.40"><output id="lSunO" for="lSun">1,40</output></div>
+        <div class="ctl" id="lSkyRow"><label for="lSky">Warna langit</label><select id="lSky" aria-label="Warna langit"><option value="neutral">Netral</option><option value="blue">Biru langit</option><option value="warm">Hangat</option></select></div>
+        <div class="ctl" id="lToneRow"><label for="lTone">Tone mapping</label><select id="lTone" aria-label="Tone mapping"><option value="none">Tidak ada</option><option value="aces">ACES Filmic</option><option value="reinhard">Reinhard</option><option value="cineon">Cineon</option></select></div>
+      </details>
+    </section>
+    <section role="tabpanel" id="tools" aria-labelledby="testTab" hidden>
+      <div><h2>Bentuk mulut</h2><p class="hint">Pilih bunyi untuk melihat gerak bibir selama satu detik.</p></div>
+      <div id="pads"></div>
+      <h2>Kontrol pada avatar</h2>
+      <div id="report"><p>Pilih file .glb untuk melihat kontrol yang tersedia.</p></div>
+      <details><summary>Pengaturan manual</summary><button id="resetManual">Reset slider</button><div id="sliders"></div></details>
+    </section>
     </div>
-    <input id="file" type="file" accept=".glb" hidden>
-    <div class="row" id="animrow" hidden>
-      <select id="clip" aria-label="Animasi" style="flex:1;min-width:140px"></select>
-      <button id="pp">Jeda gerak</button>
-      <button id="cam">Lihat badan</button>
-      <label class="chk"><input type="checkbox" id="autoanim" checked> Otomatis idle dan bicara</label>
-    </div>
-
-    <details id="tools"><summary>Uji viseme dan pencahayaan</summary>
-      <div id="lightbox" style="margin-top:8px">
-        <div class="ctl"><span>Exposure</span><input id="lExp" type="range" min="0.3" max="2" step="0.05" value="1"><output id="lExpO">1.00</output></div>
-        <div class="ctl"><span>Cahaya sekitar</span><input id="lHemi" type="range" min="0" max="3" step="0.05" value="1.55"><output id="lHemiO">1.55</output></div>
-        <div class="ctl"><span>Cahaya utama</span><input id="lSun" type="range" min="0" max="3" step="0.05" value="1.4"><output id="lSunO">1.40</output></div>
-        <div class="ctl"><span>Warna langit</span><select id="lSky" aria-label="Warna langit"><option value="neutral">Netral</option><option value="blue">Biru langit</option><option value="warm">Hangat</option></select><output></output></div>
-        <div class="ctl"><span>Tone mapping</span><select id="lTone" aria-label="Tone mapping"><option value="none">Tidak ada</option><option value="aces">ACES Filmic</option><option value="reinhard">Reinhard</option><option value="cineon">Cineon</option></select><output></output></div>
-      </div>
-      <div class="pads" id="pads" style="margin-top:8px"></div>
-      <div id="report"><p>Belum ada model.</p></div>
-      <details style="margin-top:10px"><summary>Slider manual</summary><button id="resetManual">Reset slider</button><div id="sliders"></div></details>
-    </details>
-  </div>
+    <p id="status" role="status">Pilih file .glb untuk memulai.</p>
+  </aside>
 </main>
 <script src="app.js"></script>
 </body>
