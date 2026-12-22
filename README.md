@@ -6,7 +6,7 @@ Paket ini memuat avatar jas ulang tahun, halaman uji, kode sumber, dan server lo
 
 1. Ekstrak ZIP dan buka terminal di folder hasil ekstraksi. Gunakan Node.js yang mendukung `--env-file`, misalnya Node.js 22 atau 24.
 2. Jalankan `node server.mjs`. Tidak perlu menginstal paket npm untuk mencoba halaman.
-3. Buka [halaman lokal](http://127.0.0.1:3000) di browser yang mendukung WebGL 2. Tunggu indikator **21 dari 21 viseme cocok**.
+3. Buka [halaman lokal](http://127.0.0.1:3000) di browser yang mendukung WebGL 2. Klik **Pilih file .glb** dan pilih avatar dari perangkatmu setiap kali halaman dibuka. Untuk contoh, pilih `Model-Ultah-Jas-Sinkron.glb` dan tunggu indikator **21 dari 21 viseme cocok**.
 4. Klik **Coba audio lokal**. Contoh ini memakai suara sintetis bahasa Indonesia dari eSpeak NG dengan penanda waktu yang disiapkan untuk rekaman tersebut.
 5. Jeda pemutar audio, lalu geser posisi rekaman. Pada detik 0,92 di kata “Bima” bibir menutup untuk M. Pada detik 1,05 bibir membuka untuk A. **Jeda gerak** hanya mengatur animasi badan.
 
@@ -23,7 +23,7 @@ Simpan kunci hanya di server. Jangan menaruhnya di HTML, JavaScript yang dikirim
 
 ## Pasang di situs yang sudah ada
 
-Taruh `index.html`, `app.js` dan GLB di direktori publik yang sama. Simpan kode server dan file konfigurasi di luar direktori publik. Situs yang sudah memiliki `POST /api/tts` dapat memakai rute itu. Halaman mengirim JSON dengan satu properti `text`. Contoh implementasi backend ada di fungsi `convert` dalam `server.mjs`.
+Taruh `index.html` dan `app.js` di direktori publik yang sama. Pengguna memilih GLB sendiri di browser. Simpan kode server dan file konfigurasi di luar direktori publik. Situs yang sudah memiliki `POST /api/tts` dapat memakai rute itu. Halaman mengirim JSON dengan satu properti `text`. Contoh implementasi backend ada di fungsi `convert` dalam `server.mjs`.
 
 Backend meminta `POST /v1/text-to-speech/{voice_id}/with-timestamps` dan mengembalikan ketiga properti dari respons yang sama tanpa mengubah waktu atau memangkas audio.
 

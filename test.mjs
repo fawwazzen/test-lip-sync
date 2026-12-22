@@ -1,10 +1,24 @@
 // Jalankan node test.mjs dari direktori paket. Tidak memanggil jaringan atau layanan TTS.
 import assert from 'node:assert/strict'
+import {runInNewContext} from 'node:vm'
 import {readFile} from 'node:fs/promises'
 import {sounds,estimated,atTime,chooseTimeline} from './src/sync.mjs'
 const file=path=>readFile(new URL(path,import.meta.url))
+// Only the user's file selection may start the avatar loader.
+const app=(await file('./src/app.mjs')).toString()
+assert.equal(app.match(/(?<!function )\bopenModel\(/g)?.length,1,'Avatar harus dipilih secara manual')
+const picker={click(){this.clicked=true}}
+const button={},opened=[]
+const handlers=app.match(/\$\('filebtn'\)\.onclick=[\s\S]*?\n\}/)[0]
+runInNewContext(handlers,{$:id=>id==='file'?picker:button,stop(){},status(){},openModel:data=>opened.push(data)})
+button.onclick()
+assert.ok(picker.clicked)
+for(const files of [[],[{name:'wrong.txt'}]])picker.onchange({target:{files}})
+assert.equal(opened.length,0)
 const sample=JSON.parse(await file('./src/sample.json'))
 const buf=await file('./Model-Ultah-Jas-Sinkron.glb')
+picker.onchange({target:{files:[{name:'avatar.glb',arrayBuffer:()=>buf}]}})
+assert.equal(opened[0],buf)
 assert.equal(buf.toString('ascii',0,4),'glTF')
 assert.equal(buf.readUInt32LE(8),buf.length)
 const gltf=JSON.parse(buf.subarray(20,20+buf.readUInt32LE(12)).toString())

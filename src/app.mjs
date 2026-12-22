@@ -475,7 +475,16 @@ $('response').onchange=async e=>{
 }
 $('go').onclick=()=>{$('voiceHint').textContent=$('el').checked?'Teks dikirim ke /api/tts. Suara dan timing berasal dari respons yang sama.':$('snd').checked?'Suara perangkat menggunakan perkiraan durasi.':'Gerak tanpa suara menggunakan perkiraan durasi.';speak()}
 $('stop').onclick=()=>stop()
-$('file').onchange=e=>{const f=e.target.files[0];if(f){stop(false);status('Membaca model…');openModel(f.arrayBuffer());e.target.value=''}}
+$('filebtn').onclick=()=> $('file').click()
+$('file').onchange=e=>{
+ const f=e.target.files[0]
+ if(!f)return
+ e.target.value=''
+ if(!/\.glb$/i.test(f.name)){status('Pilih file berformat .glb.',true);return}
+ stop(false)
+ status('Membaca model…')
+ openModel(f.arrayBuffer())
+}
 $('rate').oninput=setSpeed
 $('offset').oninput=()=>{$('offsetO').textContent=(+$('offset').value>0?'+':'')+$('offset').value+' ms'}
 $('dur').oninput=e=>{$('durO').textContent=(+e.target.value).toFixed(2)}
@@ -573,11 +582,4 @@ function tick(ms){
 }
 $('resetManual').onclick=clearManual
 applyLight()
-const embedded=$('embedded')
-if(embedded){
- openModel(Promise.resolve(decode64(embedded.textContent.trim()).buffer))
- embedded.remove()
-}else if(location.protocol!=='file:'){
- openModel(fetch('./Model-Ultah-Jas-Sinkron.glb').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}))
-}else status('Pilih GLB atau jalankan server untuk memuat model bawaan.')
 requestAnimationFrame(tick)
